@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "Pokédex",
+    "slug": "pokedex",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#FFFFFF"
+      },
+      "package": "br.edu.pokedexminimalista"
+    },
+    "ios": {
+      "bundleIdentifier": "br.edu.pokedexminimalista"
+    },
+    "plugins": [
+      "expo-status-bar"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "806e11ba-ef61-4a52-a6c5-3f5de9c593f2"
+      }
+    }
+  }
+}
