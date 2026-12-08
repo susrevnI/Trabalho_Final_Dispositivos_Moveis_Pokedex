@@ -134,19 +134,29 @@ function HomeScreen({ navigation, colors }) {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [selectedTypes, setSelectedTypes] = useState([]);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
-  const fetchPage = useCallback(async (start, replace = false) => {
-    if (start > 0) setLoadingMore(true);
-    else if (!replace) setLoading(true);
+  const fetchPage = useCallback(async (start = 0, replace = false) => {
+    setLoading(true);
     setError('');
+
     try {
-      const response = await fetch(`${API}/pokemon?limit=${PAGE_SIZE}&offset=${start}`);
-      if (!response.ok) throw new Error('Não foi possível carregar os Pokémon.');
+      const response = await fetch(`${API}/pokemon?limit=100000&offset=0`);
+
+      if (!response.ok) {
+        throw new Error('Não foi possível carregar os Pokémon.');
+      }
+
       const data = await response.json();
-      const normalized = data.results.map((p) => ({ name: p.name, id: pokemonId(p.url) }));
-      setItems((old) => replace || start === 0 ? normalized : [...old, ...normalized]);
-      setOffset(start + normalized.length);
-      setNextAvailable(Boolean(data.next));
+
+      const normalized = data.results.map((p) => ({
+        name: p.name,
+        id: pokemonId(p.url),
+      }));
+
+      setItems(normalized);
+      setOffset(normalized.length);
+      setNextAvailable(false);
     } catch (e) {
       setError('Falha ao conectar à PokéAPI. Verifique sua internet e tente novamente.');
     } finally {
@@ -164,10 +174,13 @@ function HomeScreen({ navigation, colors }) {
     return items.filter((p) => p.name.includes(q) || String(p.id) === q);
   }, [items, query]);
 
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [query, selectedTypes]);
+
   const filterByType = async (type) => {
     if (type === 'all') {
       setSelectedTypes([]);
-      setQuery('');
       setItems([]);
       setOffset(0);
       setNextAvailable(true);
@@ -208,12 +221,10 @@ function HomeScreen({ navigation, colors }) {
         )
       );
 
-      // Mantém apenas os Pokémon que aparecem em TODOS os tipos selecionados.
       const matchingIds = [...pokemonSets[0]].filter((id) =>
         pokemonSets.every((set) => set.has(id))
       );
 
-      // Recupera os nomes dos Pokémon encontrados.
       const pokemonNames = new Map();
 
       results.forEach((data) => {
@@ -248,7 +259,16 @@ function HomeScreen({ navigation, colors }) {
   };
 
   const loadMore = () => {
-    if (!loadingMore && nextAvailable && !query.trim() && selectedTypes.length === 0) fetchPage(offset);
+    if (loadingMore) return;
+
+    if (selectedTypes.length > 0) {
+      setVisibleCount((current) => current + PAGE_SIZE);
+      return;
+    }
+
+    if (nextAvailable) {
+      fetchPage(offset);
+    }
   };
 
   const renderPokemon = ({ item }) => (
@@ -363,11 +383,7 @@ function HomeScreen({ navigation, colors }) {
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
-          ListFooterComponent={!query.trim() && nextAvailable ? (
-            <Pressable onPress={loadMore} disabled={loadingMore} style={[styles.loadMore, { borderColor: colors.border }]}>
-              {loadingMore ? <ActivityIndicator color={colors.accent} /> : <Text style={[styles.loadMoreText, { color: colors.accent }]}>Carregar mais Pokémon</Text>}
-            </Pressable>
-          ) : <View style={{ height: 20 }} />}
+          ListFooterComponent={<View style={{ height: 20 }} />}
         />
       )}
     </SafeAreaView>
